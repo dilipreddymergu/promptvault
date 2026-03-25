@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptVault</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ── Header ── -->
+    <header id="header">
+      <div id="logo">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">PromptVault</span>
+      </div>
+      <button id="settings-btn" aria-label="Settings">
+        ⚙️
+        <span class="settings-tooltip">Settings coming soon</span>
+      </button>
+    </header>
+
+    <!-- ── Search ── -->
+    <div id="search-container">
+      <div id="search-wrapper">
+        <span id="search-icon">🔍</span>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Search prompts by title, content, or tag..."
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search prompts"
+        />
+        <button id="search-clear" aria-label="Clear search">✕</button>
+      </div>
+    </div>
+
+    <!-- ── Category Tabs ── -->
+    <div id="category-tabs-container">
+      <div id="category-tabs" role="tablist" aria-label="Filter by category">
+        <!-- Rendered by popup.js -->
+      </div>
+    </div>
+
+    <!-- ── Prompt List ── -->
+    <div id="prompt-list-container">
+      <div id="prompt-list" role="list">
+        <!-- Rendered by popup.js -->
+      </div>
+    </div>
+
+    <!-- ── Bottom Bar ── -->
+    <div id="bottom-bar">
+      <button id="new-prompt-btn" aria-label="Create new prompt">
+        <span>＋</span> New Prompt
+      </button>
+      <div id="import-export-container">
+        <button id="import-export-btn" aria-label="Import or export prompts" aria-haspopup="true" aria-expanded="false">
+          📁 Import/Export ▾
+        </button>
+        <div id="import-export-dropdown" role="menu">
+          <button class="dropdown-item" id="export-btn" role="menuitem">
+            <span>⬇️</span> Export as JSON
+          </button>
+          <label class="dropdown-item" id="import-label" role="menuitem">
+            <span>⬆️</span> Import from JSON
+            <input type="file" id="import-file-input" accept=".json" aria-hidden="true" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Modal Backdrop ── -->
+  <div id="modal-backdrop" aria-hidden="true"></div>
+
+  <!-- ── Prompt Modal (New / Edit) ── -->
+  <div id="prompt-modal" role="dialog" aria-modal="true" aria-labelledby="prompt-modal-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="prompt-modal-title">New Prompt</h2>
+      <button class="modal-close" id="prompt-modal-close" aria-label="Close modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="prompt-title-input">Title</label>
+        <input
+          id="prompt-title-input"
+          class="form-input"
+          type="text"
+          placeholder="Prompt title (e.g., Code Review)"
+          maxlength="100"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="prompt-category-select">Category</label>
+        <select id="prompt-category-select" class="form-select">
+          <!-- Rendered by popup.js -->
+        </select>
+        <div id="new-category-wrapper">
+          <input
+            id="new-category-input"
+            type="text"
+            placeholder="Enter new category name…"
+            maxlength="40"
+            autocomplete="off"
+          />
+          <button id="new-category-confirm" style="padding:7px 12px;background:var(--accent);color:#fff;border-radius:6px;font-size:12px;font-weight:600;">Add</button>
+          <button id="new-category-cancel" style="padding:7px 10px;background:transparent;color:var(--text-muted);border:1px solid var(--border-solid);border-radius:6px;font-size:12px;">✕</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="prompt-body-textarea">Prompt Body</label>
+        <textarea
+          id="prompt-body-textarea"
+          class="form-textarea"
+          placeholder="Write your prompt here... Use {{variable_name}} for dynamic placeholders&#10;&#10;Example: Explain this {{language}} code:&#10;{{code}}"
+          spellcheck="false"
+        ></textarea>
+        <div id="variables-section">
+          <div class="variables-label">Variables detected</div>
+          <div id="variables-list"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="prompt-tags-input">Tags</label>
+        <input
+          id="prompt-tags-input"
+          class="form-input"
+          type="text"
+          placeholder="Add tags (comma separated)"
+          autocomplete="off"
+        />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" id="prompt-modal-cancel">Cancel</button>
+      <button class="btn-save" id="prompt-modal-save" disabled>Save Prompt</button>
+    </div>
+  </div>
+
+  <!-- ── Variable Fill Modal ── -->
+  <div id="variable-modal" role="dialog" aria-modal="true" aria-labelledby="variable-modal-title">
+    <div class="modal-header">
+      <h2 class="modal-title" id="variable-modal-title">Fill in Variables</h2>
+      <button class="modal-close" id="variable-modal-close" aria-label="Close variable modal">✕</button>
+    </div>
+    <div class="modal-body" id="variable-modal-body">
+      <!-- Rendered dynamically -->
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" id="variable-modal-cancel">Cancel</button>
+      <button class="btn-save" id="variable-modal-insert">Insert Prompt</button>
+    </div>
+  </div>
+
+  <!-- ── Toast Container ── -->
+  <div id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Scripts — order matters: utils → starters → popup -->
+  <script src="utils.js"></script>
+  <script src="starter-prompts.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
